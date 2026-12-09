@@ -73,6 +73,9 @@ h1,h2{margin:0;font-family:var(--serif);font-weight:700}
 .choice label:has(input:checked){background:var(--navy);color:#fff}
 .choice label:has(input:focus-visible){outline:2px solid var(--red);outline-offset:2px}
 .choice b{font-size:15px}
+.choice.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.choice.three label{padding:12px 10px}
+.choice small{overflow-wrap:anywhere}
 .choice small{font-size:12px;opacity:.8;line-height:1.4}
 .check{display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--navy);flex:none}
@@ -142,6 +145,11 @@ const STAMPS = {
   rainbow:{ name:'무지개',color:'#B93A55', book:'창세', verse:'9:13',    ref:'창 9:13',     meaning:'새 사역에 언약의 복을 빌며', quote:'“내가 내 무지개를 구름 속에 두었나니 이것이 나와 세상 사이의 언약의 증거니라” 창 9:13' }
 };
 const MSG_MAX = 400, NAME_MAX = 20;
+const DISPLAYS = { name:'이름까지', cell:'셀만', anon:'익명' };
+// 우체통에 보이는 보낸 사람. cellNo는 '셀만'을 고른 편지의 셀 안 순번이에요.
+const fromLabel = (r, cellNo) => r.display === 'anon' ? '익명' : r.display === 'cell' ? `${r.cell} ${cellNo || '○'}번 청년` : `${r.cell} ${r.name}`;
+// 셀만 편지에 셀 안 순번을 매겨요(숨긴 편지도 세서 번호가 바뀌지 않아요).
+function cellNumbers(rows) { const seen = {}, out = {}; [...rows].sort((a, b) => a.no - b.no).forEach((r) => { if (r.display === 'cell') { seen[r.cell] = (seen[r.cell] || 0) + 1; out[r.id] = seen[r.cell]; } }); return out; }
 
 /* ================== 유틸 ================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -178,18 +186,19 @@ function toast(text) {
 const demo = {
   pw: 'demo',
   rows: [
-    { id:'d1', no:1, createdAt:'2026-12-10T10:00:00', stamp:'lamp',    message:'목사님 설교 들으면서\n처음으로 말씀이 제 얘기 같았어요. 감사합니다!', name:'김OO', cell:'준현셀', anonymous:false, isPublic:true,  hidden:false },
-    { id:'d2', no:2, createdAt:'2026-12-10T11:00:00', stamp:'sheep',   message:'새가족일 때 이름 먼저 불러 주신 거 아직 기억해요.', name:'이OO', cell:'세윤셀', anonymous:false, isPublic:true,  hidden:false },
-    { id:'d3', no:3, createdAt:'2026-12-10T12:00:00', stamp:'sprout',  message:'목사님께만 드리는 이야기예요.', name:'박OO', cell:'진셀', anonymous:false, isPublic:false, hidden:false },
-    { id:'d4', no:4, createdAt:'2026-12-10T13:00:00', stamp:'rainbow', message:'2부에서도 늘 건강하시고 자주 놀러 갈게요 :)', name:'최OO', cell:'하람셀', anonymous:true,  isPublic:true,  hidden:false }
+    { id:'d1', no:1, createdAt:'2026-12-10T10:00:00', stamp:'lamp',    message:'목사님 설교 들으면서\n처음으로 말씀이 제 얘기 같았어요. 감사합니다!', name:'김OO', cell:'준현셀', display:'name', isPublic:true,  hidden:false },
+    { id:'d2', no:2, createdAt:'2026-12-10T11:00:00', stamp:'sheep',   message:'새가족일 때 이름 먼저 불러 주신 거 아직 기억해요.', name:'이OO', cell:'세윤셀', display:'name', isPublic:true,  hidden:false },
+    { id:'d3', no:3, createdAt:'2026-12-10T12:00:00', stamp:'sprout',  message:'목사님께만 드리는 이야기예요.', name:'박OO', cell:'진셀', display:'cell', isPublic:false, hidden:false },
+    { id:'d4', no:4, createdAt:'2026-12-10T13:00:00', stamp:'rainbow', message:'2부에서도 늘 건강하시고 자주 놀러 갈게요 :)', name:'최OO', cell:'하람셀', display:'anon', isPublic:true,  hidden:false }
   ]
 };
 function demoApi(action, p) {
-  const pub = (r) => ({ id:r.id, no:r.no, stamp:r.stamp, isPublic:r.isPublic, message: r.isPublic ? r.message : '', from: r.anonymous ? '익명' : `${r.cell} ${r.name}`, createdAt:r.createdAt });
+  const nums = cellNumbers(demo.rows);
+  const pub = (r) => ({ id:r.id, no:r.no, stamp:r.stamp, isPublic:r.isPublic, message: r.isPublic ? r.message : '', from: fromLabel(r, nums[r.id]), createdAt:r.createdAt });
   if (action === 'list') return { ok:true, total: demo.rows.length, letters: demo.rows.filter((r) => !r.hidden).map(pub).reverse() };
-  if (action === 'submit') { const no = demo.rows.length + 1; demo.rows.push({ id:'d'+no, no, createdAt:new Date().toISOString(), ...p }); return { ok:true, no }; }
+  if (action === 'submit') { const no = demo.rows.length + 1; const row = { id:'d'+no, no, createdAt:new Date().toISOString(), hidden:false, ...p }; demo.rows.push(row); return { ok:true, no, from: fromLabel(row, cellNumbers(demo.rows)[row.id]) }; }
   if (p.pw !== demo.pw) return { ok:false, error:'비밀번호가 맞지 않아요' };
-  if (action === 'adminList') return { ok:true, letters: [...demo.rows].reverse() };
+  if (action === 'adminList') return { ok:true, letters: [...demo.rows].reverse().map((r) => ({ ...r, from: fromLabel(r, nums[r.id]) })) };
   if (action === 'adminSetHidden') { const r = demo.rows.find((x) => x.id === p.id); if (r) r.hidden = !!p.hidden; return { ok:true }; }
   return { ok:false, error:'unknown' };
 }
@@ -203,11 +212,11 @@ async function api(action, payload = {}) {
 /* ================== 상태 ================== */
 const S = {
   total: null, letters: null, openId: null,
-  form: { stamp:'sprout', message:'', name:'', cell:'', isPublic:true, anonymous:false },
+  form: { stamp:'sprout', message:'', name:'', cell:'', isPublic:true, display:'name' },
   sent: null, sending: false,
   admin: { pw:'', rows:null, filter:'all' }
 };
-try { const saved = JSON.parse(sessionStorage.getItem('rp-form') || 'null'); if (saved) Object.assign(S.form, saved); } catch (e) {}
+try { const saved = JSON.parse(sessionStorage.getItem('rp-form') || 'null'); if (saved) { delete saved.anonymous; Object.assign(S.form, saved); if (!DISPLAYS[S.form.display]) S.form.display = 'name'; } } catch (e) {}
 const saveForm = () => { try { sessionStorage.setItem('rp-form', JSON.stringify(S.form)); } catch (e) {} };
 
 async function loadList() {
@@ -313,22 +322,32 @@ const views = {
           <div id="visExtra">${views._visExtra()}</div>
         </fieldset>
 
+        <fieldset class="stack" style="border:0;padding:0;margin:0">
+          <legend class="label" style="margin-bottom:10px">4. 보내는 이를 어떻게 보일까요?</legend>
+          <div class="choice three" id="dispChoice">${views._dispChoice()}</div>
+          <p class="notice" style="margin:0">어떤 걸 골라도 목사님께 전해지는 편지에는 셀과 이름이 함께 적혀요. 여기서 고르는 건 우체통에서 청년들에게 보이는 이름이에요.</p>
+        </fieldset>
+
         <p class="err" id="formErr" role="alert" hidden></p>
         <button class="btn navy" type="submit">봉투에 넣기</button>
       </form>
     </section>`;
   },
+  _dispChoice() {
+    const f = S.form, cell = f.cell || '○○셀', name = f.name.trim() || '홍길동';
+    const opt = (v, small) => `<label><input type="radio" name="disp" value="${v}" ${f.display === v ? 'checked' : ''}><b>${DISPLAYS[v]}</b><small>${esc(small)}</small></label>`;
+    return opt('name', `${cell} ${name}`) + opt('cell', `${cell} ○번 청년`) + opt('anon', '익명');
+  },
   _visExtra() {
     const f = S.form;
-    const anon = `<label class="check"><input type="checkbox" id="anon" ${f.anonymous ? 'checked' : ''}><span>익명으로 보내기 (목사님께만 이름이 공개돼요)</span></label>`;
-    return anon + (f.isPublic
+    return (f.isPublic
       ? `<p class="notice" style="margin:0">공개 편지는 청년1부 모두가 함께 읽는 공간이에요. 목사님께 드리는 편지에 어울리지 않는 글은 준비팀이 우체통에서 숨길 수 있어요.</p>`
       : `<p class="notice" style="margin:0">비공개 편지는 우체통에 봉인된 봉투로만 보여요. 내용은 목사님과, 편지를 모아 전달하는 준비팀만 읽을 수 있어요.</p>`);
   },
 
   seal() {
     const f = S.form;
-    const from = f.anonymous ? '익명 (목사님께만 이름 공개)' : `${f.cell} ${f.name}`;
+    const from = f.display === 'anon' ? '익명' : f.display === 'cell' ? `${f.cell} ○번 청년` : `${f.cell} ${f.name}`;
     return `<section class="screen paper" style="padding-left:24px;padding-right:24px">
       <div class="topbar" style="margin-left:-8px"><button type="button" class="iconbtn" data-go="#/write" aria-label="다시 쓰기">${backIcon()}</button><span style="font-size:14px;font-weight:500;color:var(--ink-2)">마지막 확인</span></div>
       <div class="sealwrap">
@@ -374,6 +393,7 @@ const views = {
       <div class="stack" style="margin-top:20px">
         <h1 style="font-size:30px;line-height:1.3">편지가 우체통에<br>들어갔어요</h1>
         <p style="margin:0;font-size:15px;line-height:1.6;color:var(--ink-3)">${s.no}번째 편지예요. ${afterDelivery() ? '우체통에 담겨 김태훈 목사님께 전해져요.' : `${esc(DELIVERY_TEXT)}에 청년1부의 편지들과 함께 김태훈 목사님께 전해져요.`}${s.isPublic ? '' : ' 비공개 편지라 우체통에는 봉인된 봉투로 보여요.'}</p>
+        ${s.from ? `<p style="margin:0;font-size:14px;color:var(--ink-3)">우체통에 보이는 이름 · <b style="color:var(--cream)">${esc(s.from)}</b></p>` : ''}
       </div>
       <div style="margin-top:20px;background:var(--cream);color:var(--navy);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px">
         ${stamp(s.stamp, 44, '#FBF8F2')}
@@ -411,7 +431,7 @@ const views = {
         ${shown.map((r) => `<li class="admincard ${r.hidden ? 'hidden' : ''}">
           <div style="display:flex;gap:12px;align-items:flex-start">${stamp(r.stamp, 40, '#FFFFFF')}
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
-              <div class="badges"><span class="badge">No.${esc(r.no)}</span>${r.isPublic ? '<span class="badge">공개</span>' : '<span class="badge priv">비공개</span>'}${r.anonymous ? '<span class="badge">익명</span>' : ''}${r.hidden ? '<span class="badge hide">숨김</span>' : ''}</div>
+              <div class="badges"><span class="badge">No.${esc(r.no)}</span>${r.isPublic ? '<span class="badge">공개</span>' : '<span class="badge priv">비공개</span>'}${r.display !== 'name' ? `<span class="badge">우체통: ${esc(r.from || DISPLAYS[r.display] || '')}</span>` : ''}${r.hidden ? '<span class="badge hide">숨김</span>' : ''}</div>
               <b style="font-size:15px">${esc(r.cell)} ${esc(r.name)}</b>
               <span class="hint">${esc(fmtDate(r.createdAt))}</span>
             </div></div>
@@ -439,11 +459,11 @@ const binders = {
     });
     form.addEventListener('input', () => { $('#formErr').hidden = true; });
     $('#msg').addEventListener('input', (e) => { S.form.message = e.target.value; $('#count').textContent = `${e.target.value.length} / ${MSG_MAX}`; saveForm(); });
-    $('#name').addEventListener('input', (e) => { S.form.name = e.target.value; saveForm(); });
-    $('#cell').addEventListener('change', (e) => { S.form.cell = e.target.value; saveForm(); });
+    $('#name').addEventListener('input', (e) => { S.form.name = e.target.value; saveForm(); $('#dispChoice').innerHTML = views._dispChoice(); });
+    $('#cell').addEventListener('change', (e) => { S.form.cell = e.target.value; saveForm(); $('#dispChoice').innerHTML = views._dispChoice(); });
     form.addEventListener('change', (e) => {
       if (e.target.name === 'vis') { S.form.isPublic = e.target.value === 'public'; $('#visExtra').innerHTML = views._visExtra(); saveForm(); }
-      if (e.target.id === 'anon') { S.form.anonymous = e.target.checked; saveForm(); }
+      if (e.target.name === 'disp') { S.form.display = e.target.value; saveForm(); }
     });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -459,11 +479,11 @@ const binders = {
     $('#sendBtn').addEventListener('click', async () => {
       if (S.sending) return; S.sending = true; render();
       try {
-        const payload = { stamp:f.stamp, message:f.message.trim(), name:f.name.trim(), cell:f.cell, isPublic:f.isPublic, anonymous: f.anonymous };
+        const payload = { stamp:f.stamp, message:f.message.trim(), name:f.name.trim(), cell:f.cell, isPublic:f.isPublic, display:f.display };
         const r = await api('submit', payload);
         if (!r.ok) throw new Error(r.error || '보내지 못했어요');
-        S.sent = { no:r.no, stamp:f.stamp, isPublic:f.isPublic };
-        S.form = { stamp:'sprout', message:'', name:f.name, cell:f.cell, isPublic:true, anonymous:false }; saveForm();
+        S.sent = { no:r.no, stamp:f.stamp, isPublic:f.isPublic, from:r.from || '' };
+        S.form = { stamp:'sprout', message:'', name:f.name, cell:f.cell, isPublic:true, display:f.display }; saveForm();
         S.sending = false; loadList(); location.hash = '#/sent';
       } catch (e) { S.sending = false; render(); toast(e.message || '보내지 못했어요. 다시 시도해 주세요.'); }
     });
@@ -513,7 +533,7 @@ function printLetters() {
   const rows = S.admin.rows.filter((r) => !r.hidden).slice().sort((x, y) => x.no - y.no);
   $('#print').innerHTML = `<h1 style="font-family:var(--serif)">김태훈 목사님께 · 청년1부 편지 ${rows.length}통</h1>` + rows.map((r) => {
     const m = STAMPS[r.stamp] || STAMPS.sprout;
-    return `<div class="pl"><h3>No.${esc(r.no)} · ${esc(r.cell)} ${esc(r.name)}${r.anonymous ? ' (게시판에는 익명)' : ''} · ${esc(m.name)} 우표 ${esc(m.ref)}</h3><p>${esc(r.message)}</p></div>`;
+    return `<div class="pl"><h3>No.${esc(r.no)} · ${esc(r.cell)} ${esc(r.name)} · ${esc(m.name)} 우표 ${esc(m.ref)}</h3><p>${esc(r.message)}</p></div>`;
   }).join('');
   window.print();
 }
