@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>김태훈 목사님께 · 청년1부 우체국</title>
+<meta name="claude:search" content="교회 청년부가 떠나는 담당 목사님께 감사 편지를 모으는 모바일 롤링페이퍼 사이트입니다. 말씀 우표를 고르고 편지를 써서 공개 또는 비공개로 보내면 우체통 목록에 쌓입니다. 남색 우체국과 봉투, 톱니 우표 디자인이며 준비팀용 관리 화면이 있습니다.">
+<meta name="description" content="청년1부가 김태훈 목사님께 보내는 감사 편지">
+<meta property="og:title" content="김태훈 목사님께, 감사를 담아 편지를 보내요">
+<meta property="og:description" content="충정 청년1부 FORHIM 우체국">
+<meta name="theme-color" content="#1D2B4F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1D2B4F; --navy-2:#2C3D66; --red:#D8452E; --red-2:#C23B2A;
+  --cream:#FBF8F2; --paper:#F3EEE4; --flap:#ECE4D6; --ink-2:#4D5874; --ink-3:#C9D1E4;
+  --serif:'Gowun Batang',serif; --sans:'IBM Plex Sans KR',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#E7E1D5;color:var(--navy);font-family:var(--sans);-webkit-text-size-adjust:100%}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+a{color:inherit}
+.app{max-width:430px;min-height:100vh;min-height:100dvh;margin:0 auto;position:relative;overflow:hidden}
+.screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:20px 20px calc(28px + env(safe-area-inset-bottom))}
+.screen.navy{background:var(--navy);color:var(--cream)}
+.screen.paper{background:var(--paper)}
+.topbar{display:flex;align-items:center;gap:10px;min-height:44px}
+.topline{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500;padding-top:8px}
+.iconbtn{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:#fff;cursor:pointer;text-decoration:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.red{background:var(--red);color:#fff}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.cream{background:var(--cream);color:var(--navy)}
+.btn.white{background:#fff;color:var(--navy)}
+.btn.ghost{background:var(--navy-2);color:var(--cream)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.bottom{margin-top:auto;padding-top:24px}
+h1,h2{margin:0;font-family:var(--serif);font-weight:700}
+.muted{color:var(--ink-2)}
+.label{font-size:14px;font-weight:700}
+.field{display:flex;flex-direction:column;gap:8px}
+.input{height:50px;border:0;border-radius:12px;padding:0 14px;background:#fff;font-size:16px;width:100%;color:var(--navy)}
+.input:focus,.letterpad textarea:focus{outline:2px solid var(--navy);outline-offset:2px}
+.hint{font-size:12px;color:var(--ink-2);line-height:1.5}
+.err{font-size:13px;color:var(--red-2);font-weight:500}
+/* envelope */
+.envelope{position:relative;height:250px;background:var(--cream);border-radius:10px;overflow:hidden;color:var(--navy)}
+.envelope .flap{position:absolute;left:0;top:0;width:100%;height:110px;background:var(--flap);clip-path:polygon(0 0,100% 0,50% 100%)}
+.envelope .stampslot{position:absolute;right:16px;top:16px;transform:rotate(3deg)}
+.envelope .addr{position:absolute;left:24px;bottom:22px;display:flex;flex-direction:column;gap:6px}
+/* stamp choose */
+.stamprow{display:flex;justify-content:space-between;align-items:flex-end;height:104px}
+.stampbtn{border:0;background:transparent;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--navy);font-size:12px;font-weight:700;transition:transform .15s,opacity .15s;opacity:.62}
+.stampbtn[aria-pressed="true"]{opacity:1;transform:translateY(-8px) rotate(-3deg)}
+.meaning{background:var(--cream);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.meaning b{font-size:14px}
+.meaning span{font-family:var(--serif);font-size:13px;line-height:1.5;color:var(--ink-2)}
+.letterpad{background:var(--cream);border-radius:12px;padding:18px 16px 12px;display:flex;flex-direction:column;gap:8px}
+.letterpad textarea{border:0;background:transparent;padding:0;font-family:var(--serif);font-size:16px;line-height:1.8;color:var(--navy);resize:none;width:100%;min-height:200px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choice label{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;background:#fff;cursor:pointer;min-height:44px}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice label:has(input:checked){background:var(--navy);color:#fff}
+.choice label:has(input:focus-visible){outline:2px solid var(--red);outline-offset:2px}
+.choice b{font-size:15px}
+.choice small{font-size:12px;opacity:.8;line-height:1.4}
+.check{display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--navy);flex:none}
+.notice{background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;color:var(--ink-2)}
+/* board */
+.lettercard{width:100%;border:0;cursor:pointer;color:var(--navy);border-radius:10px;padding:14px;display:flex;flex-direction:column;align-items:stretch;background:var(--cream);text-align:left}
+.lettercard[aria-expanded="true"]{background:#fff}
+.lettercard.sealed,.lettercard.sealed[aria-expanded="true"]{background:#EFE8DA}
+.lettercard .body.sealednote{font-family:var(--sans);font-size:14px;line-height:1.7;color:var(--ink-2);text-align:center}
+.lettercard .row{display:flex;align-items:center;gap:14px}
+.lettercard .body{margin:14px 0 0;padding-top:14px;border-top:1px dashed #C9C0AE;font-family:var(--serif);font-size:16px;line-height:1.75;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.empty{text-align:center;padding:48px 12px;color:var(--ink-2);line-height:1.7}
+/* seal */
+.sealwrap{position:relative;height:380px;margin-top:20px}
+.sealletter{position:absolute;left:30px;right:30px;top:0;height:200px;background:#fff;border-radius:8px;padding:20px 18px;transform:rotate(-2deg);overflow:hidden}
+.sealletter p{margin:0;font-family:var(--serif);font-size:15px;line-height:1.8;color:#3B4663;white-space:pre-wrap;word-break:keep-all}
+.sealenv{position:absolute;left:0;right:0;bottom:0;height:230px;background:var(--cream);border-radius:10px;overflow:hidden}
+.sealenv .flap{position:absolute;left:0;top:0;width:100%;height:96px;background:var(--flap);clip-path:polygon(0 0,100% 0,50% 100%)}
+.sealenv .wax{position:absolute;left:50%;top:78px;width:32px;height:32px;margin-left:-16px;border-radius:50%;background:var(--red-2)}
+/* mailbox */
+.mailbox{position:relative;height:270px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;z-index:20;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+/* admin */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:40px;padding:0 14px;border:0;border-radius:999px;background:#fff;font-size:14px;font-weight:700;cursor:pointer;color:var(--navy)}
+.chip[aria-pressed="true"]{background:var(--navy);color:#fff}
+.admincard{background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.admincard.hidden{opacity:.55}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--paper)}
+.badge.priv{background:#E5E9F4}
+.badge.hide{background:#F8DCD6;color:#8E2A1C}
+.admincard .msg{font-family:var(--serif);font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;margin:0}
+.smallbtn{height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--paper);font-weight:700;cursor:pointer;color:var(--navy)}
+.demo{position:fixed;top:0;left:50%;transform:translateX(-50%);background:#F5B82E;color:#151515;font-size:11px;font-weight:700;padding:3px 10px;border-radius:0 0 8px 8px;z-index:30}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* print */
+#print{display:none}
+@media print{
+  body{background:#fff}
+  .app,.toast,.demo{display:none!important}
+  #print{display:block;font-family:var(--serif);color:#1D2B4F}
+  #print .pl{break-inside:avoid;page-break-inside:avoid;border-bottom:1px solid #ddd;padding:18px 4px}
+  #print .pl h3{margin:0 0 8px;font-size:14px;font-family:var(--sans)}
+  #print .pl p{margin:0;font-size:14px;line-height:1.8;white-space:pre-wrap}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" aria-live="polite"></div>
+<div id="print"></div>
+<script>
+/* ================== 설정 ================== */
+// Apps Script 웹 앱 주소를 붙여 넣으세요. 비워 두면 체험(데모) 모드로 동작해요.
+const API_URL = 'https://script.google.com/macros/s/AKfycbwxLb6Rj4d13N-adn9-VvXQBP_LwONIoSpnpIz_p0ZlbCkiHs-cU6Uo9mEZC-yFavSM1w/exec';
+// 마감은 없어요. 전달일이 지나면 안내 문구가 '계속 받는 중'으로 저절로 바뀌어요.
+const DELIVERY_TEXT = '12월 13일 주일';
+const DELIVERY_DATE = '2026-12-13';   // 이 날짜(한국 시간)까지는 '전해 드려요', 다음 날부터는 '계속 받아요' 문구
+const afterDelivery = () => { const d = new Date(); const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return t > DELIVERY_DATE; };
+
+const CELLS = ['준현셀','세윤셀','진셀','현빈셀','지우셀','인영셀','하람셀','승현셀','승찬셀','은비셀','민철셀','새가족셀'];
+const STAMPS = {
+  sheep:  { name:'양',    color:'#4B5258', book:'벧전', verse:'5:2',     ref:'벧전 5:2',    meaning:'목자처럼 돌봐 주셔서',      quote:'“너희 중에 있는 하나님의 양 무리를 치되” 벧전 5:2' },
+  lamp:   { name:'등불',  color:'#A8662A', book:'시편', verse:'119:105', ref:'시 119:105',  meaning:'말씀으로 길을 비춰 주셔서',  quote:'“주의 말씀은 내 발에 등이요 내 길에 빛이니이다” 시 119:105' },
+  grape:  { name:'포도',  color:'#74406A', book:'요한', verse:'15:5',    ref:'요 15:5',     meaning:'주 안에서 함께 열매 맺어서', quote:'“나는 포도나무요 너희는 가지라” 요 15:5' },
+  sprout: { name:'새싹',  color:'#3D6A4B', book:'고전', verse:'3:6',     ref:'고전 3:6',    meaning:'심고 물 주신 수고에',        quote:'“나는 심었고 아볼로는 물을 주었으되 오직 하나님은 자라나게 하셨나니” 고전 3:6' },
+  rainbow:{ name:'무지개',color:'#B93A55', book:'창세', verse:'9:13',    ref:'창 9:13',     meaning:'새 사역에 언약의 복을 빌며', quote:'“내가 내 무지개를 구름 속에 두었나니 이것이 나와 세상 사이의 언약의 증거니라” 창 9:13' }
+};
+const MSG_MAX = 400, NAME_MAX = 20;
+
+/* ================== 유틸 ================== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const CREAM = '#FBF4E6';
+const ICONS = {
+  sheep:'<rect x="10" y="20" width="2.6" height="8" rx="1.3" fill="F"/><rect x="18" y="20" width="2.6" height="8" rx="1.3" fill="F"/><g opacity=".55"><circle cx="9" cy="16" r="6" fill="F"/><circle cx="15" cy="12" r="6.5" fill="F"/><circle cx="20" cy="17" r="6" fill="F"/><circle cx="14" cy="19" r="6" fill="F"/></g><ellipse cx="26" cy="13" rx="4.2" ry="5.2" fill="F"/>',
+  lamp:'<path d="M24 4C28 9 29 13 24 17C19 13 20 9 24 4Z" fill="F"/><path d="M2 18H30Q28 28 16 28Q4 28 2 18Z" fill="F" opacity=".6"/>',
+  grape:'<g opacity=".6"><ellipse cx="22" cy="5" rx="5" ry="2.8" fill="F" transform="rotate(-20 22 5)"/><rect x="15" y="3" width="2.4" height="6" rx="1.2" fill="F"/></g><circle cx="10" cy="12" r="4" fill="F"/><circle cx="16.2" cy="12" r="4" fill="F"/><circle cx="22.4" cy="12" r="4" fill="F"/><circle cx="13.1" cy="18" r="4" fill="F"/><circle cx="19.3" cy="18" r="4" fill="F"/><circle cx="16.2" cy="24" r="4" fill="F"/>',
+  sprout:'<rect x="14.8" y="12" width="2.4" height="12" rx="1.2" fill="F"/><ellipse cx="10" cy="11" rx="6" ry="3.4" fill="F" transform="rotate(30 10 11)"/><ellipse cx="22" cy="9" rx="6.5" ry="3.6" fill="F" transform="rotate(-35 22 9)"/><path d="M4 30A12 8 0 0 1 28 30Z" fill="F" opacity=".55"/>',
+  rainbow:'<path d="M3 26A13 13 0 0 1 29 26" fill="none" stroke="F" stroke-width="4"/><path d="M7.5 26A8.5 8.5 0 0 1 24.5 26" fill="none" stroke="F" stroke-width="4" opacity=".7"/><path d="M12 26A4 4 0 0 1 20 26" fill="none" stroke="F" stroke-width="4" opacity=".45"/>'
+};
+function stamp(kind, w = 100, hole = '#FBF8F2') {
+  const m = STAMPS[kind] || STAMPS.sprout, k = w / 100, px = (n) => (n * k).toFixed(2) + 'px';
+  const g = 8 * k, r = 2.6 * k;
+  const dot = (pos, rep) => `radial-gradient(circle,${hole} ${r.toFixed(2)}px,transparent ${(r + .6).toFixed(2)}px) ${pos} / ${g.toFixed(2)}px ${g.toFixed(2)}px ${rep}`;
+  const bg = [dot(`left 0 top ${-g/2}px`,'repeat-x'), dot(`left 0 bottom ${-g/2}px`,'repeat-x'), dot(`left ${-g/2}px top 0`,'repeat-y'), dot(`right ${-g/2}px top 0`,'repeat-y'), '#fff'].join(',');
+  const icon = ICONS[kind in ICONS ? kind : 'sprout'].replace(/"F"/g, `"${CREAM}"`);
+  return `<span role="img" aria-label="${esc(m.name)} 우표" style="display:inline-block;flex:none;width:${px(100)};height:${px(120)};padding:${px(8)};background:${bg}">
+    <span style="display:flex;width:100%;height:100%;background:${m.color};padding:${px(5)} ${px(6)};flex-direction:column;justify-content:space-between;color:${CREAM};font-family:var(--sans)">
+      <span style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:${px(9)};font-weight:700;line-height:1">충정 청년1부</span><span style="width:${px(8)};height:${px(8)};border-radius:50%;background:${CREAM};opacity:.8"></span></span>
+      <span style="align-self:center;width:${px(58)};height:${px(62)};border-radius:50%;background:rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 32 32" width="${px(38)}" height="${px(38)}" aria-hidden="true">${icon}</svg></span>
+      <span style="display:flex;justify-content:space-between;align-items:flex-end"><span style="font-size:${px(8)};font-weight:500;line-height:1;opacity:.9">${m.book}</span><span style="font-family:var(--serif);font-weight:700;line-height:1;font-size:${px(m.verse.length > 4 ? 13 : 18)}">${m.verse}</span></span>
+    </span></span>`;
+}
+const lockIcon = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" fill="#4D5874"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#4D5874" stroke-width="2.4"/></svg>';
+const backIcon = (color = '#1D2B4F') => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>`;
+function toast(text) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; t.setAttribute('role','status');
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2400);
+}
+
+/* ================== 데이터 ================== */
+const demo = {
+  pw: 'demo',
+  rows: [
+    { id:'d1', no:1, createdAt:'2026-12-10T10:00:00', stamp:'lamp',    message:'목사님 설교 들으면서\n처음으로 말씀이 제 얘기 같았어요. 감사합니다!', name:'김OO', cell:'준현셀', anonymous:false, isPublic:true,  hidden:false },
+    { id:'d2', no:2, createdAt:'2026-12-10T11:00:00', stamp:'sheep',   message:'새가족일 때 이름 먼저 불러 주신 거 아직 기억해요.', name:'이OO', cell:'세윤셀', anonymous:false, isPublic:true,  hidden:false },
+    { id:'d3', no:3, createdAt:'2026-12-10T12:00:00', stamp:'sprout',  message:'목사님께만 드리는 이야기예요.', name:'박OO', cell:'진셀', anonymous:false, isPublic:false, hidden:false },
+    { id:'d4', no:4, createdAt:'2026-12-10T13:00:00', stamp:'rainbow', message:'2부에서도 늘 건강하시고 자주 놀러 갈게요 :)', name:'최OO', cell:'하람셀', anonymous:true,  isPublic:true,  hidden:false }
+  ]
+};
+function demoApi(action, p) {
+  const pub = (r) => ({ id:r.id, no:r.no, stamp:r.stamp, isPublic:r.isPublic, message: r.isPublic ? r.message : '', from: r.anonymous ? '익명' : `${r.cell} ${r.name}`, createdAt:r.createdAt });
+  if (action === 'list') return { ok:true, total: demo.rows.length, letters: demo.rows.filter((r) => !r.hidden).map(pub).reverse() };
+  if (action === 'submit') { const no = demo.rows.length + 1; demo.rows.push({ id:'d'+no, no, createdAt:new Date().toISOString(), ...p }); return { ok:true, no }; }
+  if (p.pw !== demo.pw) return { ok:false, error:'비밀번호가 맞지 않아요' };
+  if (action === 'adminList') return { ok:true, letters: [...demo.rows].reverse() };
+  if (action === 'adminSetHidden') { const r = demo.rows.find((x) => x.id === p.id); if (r) r.hidden = !!p.hidden; return { ok:true }; }
+  return { ok:false, error:'unknown' };
+}
+async function api(action, payload = {}) {
+  if (!API_URL) { await new Promise((r) => setTimeout(r, 250)); return demoApi(action, payload); }
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
+  if (!res.ok) throw new Error('서버에 연결하지 못했어요');
+  return res.json();
+}
+
+/* ================== 상태 ================== */
+const S = {
+  total: null, letters: null, openId: null,
+  form: { stamp:'sprout', message:'', name:'', cell:'', isPublic:true, anonymous:false },
+  sent: null, sending: false,
+  admin: { pw:'', rows:null, filter:'all' }
+};
+try { const saved = JSON.parse(sessionStorage.getItem('rp-form') || 'null'); if (saved) Object.assign(S.form, saved); } catch (e) {}
+const saveForm = () => { try { sessionStorage.setItem('rp-form', JSON.stringify(S.form)); } catch (e) {} };
+
+async function loadList() {
+  try {
+    const r = await api('list');
+    if (r.ok) { S.total = r.total; S.letters = r.letters; }
+    else throw new Error(r.error);
+  } catch (e) { S.letters = S.letters || []; toast('편지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+}
+
+/* ================== 화면 ================== */
+const views = {
+  home() {
+    const n = S.total == null ? '…' : S.total;
+    return `<section class="screen navy">
+      <div class="topline"><span>충정 청년1부 우체국</span><span>${n}통 접수</span></div>
+      <div class="envelope" style="margin-top:36px">
+        <div class="flap" aria-hidden="true"></div>
+        <div class="stampslot">${stamp('sprout', 80, '#FBF8F2')}</div>
+        <div class="addr">
+          <span style="font-size:12px;font-weight:500">받는 분</span>
+          <span style="font-family:var(--serif);font-size:26px;font-weight:700">김태훈 목사님께</span>
+          <span style="width:200px;height:2px;background:var(--navy);opacity:.25"></span>
+          <span style="font-size:12px;font-weight:500">보내는 이 · 청년1부 FORHIM 일동</span>
+        </div>
+      </div>
+      <div class="stack" style="margin-top:32px;gap:12px">
+        <h1 style="font-size:32px;line-height:1.3">감사를 담아<br>편지를 보내요</h1>
+        <p style="margin:0;font-size:15px;line-height:1.6;color:var(--ink-3)">${afterDelivery()
+          ? `${esc(DELIVERY_TEXT.split(' ').slice(0, 2).join(' '))}에 첫 편지 묶음을 전해 드렸어요.<br>우체통은 계속 열려 있어요.`
+          : `청년 한 사람 한 사람의 편지를 모아<br>${esc(DELIVERY_TEXT)}에 전해 드려요.`}</p>
+      </div>
+      <div class="bottom stack">
+        <button type="button" class="btn red" data-go="#/write">편지 보내기</button>
+        <button type="button" class="btn cream" data-go="#/board">우체통 열어 보기</button>
+        ${afterDelivery() ? '' : `<p style="margin:4px 0 0;text-align:center;font-size:13px;color:var(--ink-3)">${esc(DELIVERY_TEXT.split(' ').slice(0, 2).join(' '))} 이후에도 우체통은 계속 열려 있어요</p>`}
+      </div>
+    </section>`;
+  },
+
+  board() {
+    const list = S.letters;
+    const body = list == null ? `<p class="empty">편지를 불러오는 중이에요…</p>`
+      : list.length === 0 ? `<p class="empty">아직 공개된 편지가 없어요.<br>첫 번째 편지를 보내 주세요!</p>`
+      : list.map((l) => {
+          const m = STAMPS[l.stamp] || STAMPS.sprout, open = S.openId === l.id, sealed = l.isPublic === false;
+          const bg = sealed ? '#EFE8DA' : open ? '#FFFFFF' : '#FBF8F2';
+          const tag = sealed ? `<span style="display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--ink-2)">${lockIcon}봉인</span>`
+                             : `<span style="font-size:13px;font-weight:700;color:var(--red)">${open ? '접기' : '열기'}</span>`;
+          const body = !open ? '' : sealed
+            ? `<span class="body sealednote">목사님께만 전해지는 봉인된 편지예요.<br>목사님만 열어 보실 수 있어요.</span>`
+            : `<span class="body">${esc(l.message)}</span>`;
+          return `<li><button type="button" class="lettercard${sealed ? ' sealed' : ''}" data-open="${esc(l.id)}" aria-expanded="${open}" ${sealed ? 'aria-label="봉인된 편지, ' + esc(l.from) + '"' : ''}>
+            <span class="row">${stamp(l.stamp, 52, bg)}
+              <span style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1"><span style="font-size:12px;color:var(--ink-2)">${esc(m.ref)} · ${esc(m.meaning)}</span><span style="font-size:16px;font-weight:700">${esc(l.from)}</span></span>
+              ${tag}</span>
+            ${body}
+          </button></li>`;
+        }).join('');
+    return `<section class="screen paper" style="padding-bottom:110px">
+      <div class="topbar">
+        <button type="button" class="iconbtn" data-go="#/" aria-label="처음으로">${backIcon()}</button>
+        <div style="display:flex;flex-direction:column"><span style="font-size:12px;color:var(--ink-2)">김태훈 목사님 앞</span><h2 style="font-size:20px">우체통 · ${S.total ?? '…'}통</h2></div>
+      </div>
+      <p class="hint" style="margin:14px 0 0">봉투를 누르면 편지가 펼쳐져요. 봉인된 편지는 목사님만 열어 보실 수 있어요.</p>
+      <ul style="list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:12px">${body}</ul>
+      <div style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(390px,calc(100% - 40px))"><button type="button" class="btn navy" data-go="#/write">편지 보내기</button></div>
+    </section>`;
+  },
+
+  write() {
+    const f = S.form, m = STAMPS[f.stamp];
+    return `<section class="screen paper" style="gap:20px">
+      <div class="topbar"><button type="button" class="iconbtn" data-go="#/" aria-label="처음으로">${backIcon()}</button><h1 style="font-size:20px">목사님께 한 통 쓰기</h1></div>
+      <form id="writeForm" class="stack" style="gap:22px" novalidate>
+        <fieldset class="stack" style="border:0;padding:0;margin:0">
+          <legend class="label" style="margin-bottom:10px">1. 말씀 우표 고르기</legend>
+          <div class="stamprow">${Object.keys(STAMPS).map((k) => `<button type="button" class="stampbtn" data-stamp="${k}" aria-pressed="${f.stamp === k}">${stamp(k, 56, '#F3EEE4')}<span>${STAMPS[k].name}</span></button>`).join('')}</div>
+          <div class="meaning" id="meaning"><b>${esc(m.meaning)}</b><span>${esc(m.quote)}</span></div>
+        </fieldset>
+
+        <div class="field">
+          <label class="label" for="msg">2. 편지 쓰기</label>
+          <div class="letterpad">
+            <span style="font-family:var(--serif);font-size:16px;font-weight:700">김태훈 목사님께</span>
+            <textarea id="msg" rows="8" maxlength="${MSG_MAX}" placeholder="목사님과의 기억, 감사한 순간을 적어 주세요">${esc(f.message)}</textarea>
+            <span class="hint" style="align-self:flex-end" id="count">${f.message.length} / ${MSG_MAX}</span>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field"><label class="label" for="name">보내는 이</label><input class="input" id="name" type="text" maxlength="${NAME_MAX}" autocomplete="name" value="${esc(f.name)}"></div>
+          <div class="field"><label class="label" for="cell">소속 셀</label>
+            <select class="input" id="cell"><option value="" ${f.cell ? '' : 'selected'} disabled>셀 선택</option>${CELLS.map((c) => `<option ${f.cell === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        </div>
+
+        <fieldset class="stack" style="border:0;padding:0;margin:0">
+          <legend class="label" style="margin-bottom:10px">3. 우체통에 공개할까요?</legend>
+          <div class="choice">
+            <label><input type="radio" name="vis" value="public" ${f.isPublic ? 'checked' : ''}><b>공개</b><small>우체통에서 모두 함께 읽어요</small></label>
+            <label><input type="radio" name="vis" value="private" ${f.isPublic ? '' : 'checked'}><b>비공개</b><small>봉인해서 목사님께만</small></label>
+          </div>
+          <div id="visExtra">${views._visExtra()}</div>
+        </fieldset>
+
+        <p class="err" id="formErr" role="alert" hidden></p>
+        <button class="btn navy" type="submit">봉투에 넣기</button>
+      </form>
+    </section>`;
+  },
+  _visExtra() {
+    const f = S.form;
+    const anon = `<label class="check"><input type="checkbox" id="anon" ${f.anonymous ? 'checked' : ''}><span>익명으로 보내기 (목사님께만 이름이 공개돼요)</span></label>`;
+    return anon + (f.isPublic
+      ? `<p class="notice" style="margin:0">공개 편지는 청년1부 모두가 함께 읽는 공간이에요. 목사님께 드리는 편지에 어울리지 않는 글은 준비팀이 우체통에서 숨길 수 있어요.</p>`
+      : `<p class="notice" style="margin:0">비공개 편지는 우체통에 봉인된 봉투로만 보여요. 내용은 목사님과, 편지를 모아 전달하는 준비팀만 읽을 수 있어요.</p>`);
+  },
+
+  seal() {
+    const f = S.form;
+    const from = f.anonymous ? '익명 (목사님께만 이름 공개)' : `${f.cell} ${f.name}`;
+    return `<section class="screen paper" style="padding-left:24px;padding-right:24px">
+      <div class="topbar" style="margin-left:-8px"><button type="button" class="iconbtn" data-go="#/write" aria-label="다시 쓰기">${backIcon()}</button><span style="font-size:14px;font-weight:500;color:var(--ink-2)">마지막 확인</span></div>
+      <div class="sealwrap">
+        <div class="sealletter"><p style="font-weight:700">김태훈 목사님께</p><p style="margin-top:10px">${esc(f.message)}</p></div>
+        <div class="sealenv">
+          <div class="flap" aria-hidden="true"></div><div class="wax" aria-hidden="true"></div>
+          <div style="position:absolute;right:16px;top:18px;transform:rotate(3deg)">${stamp(f.stamp, 72, '#FBF8F2')}</div>
+          <div style="position:absolute;left:22px;bottom:20px;display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:12px;font-weight:500">받는 분</span>
+            <span style="font-family:var(--serif);font-size:22px;font-weight:700">김태훈 목사님께</span>
+            <span style="font-size:12px;font-weight:500;color:var(--ink-2)">보내는 이 · ${esc(from)} · ${f.isPublic ? '공개' : '비공개'}</span>
+          </div>
+        </div>
+      </div>
+      <div class="stack" style="margin-top:28px">
+        <h1 style="font-size:26px;line-height:1.35">봉투를 봉했어요.<br>이대로 보낼까요?</h1>
+        <p class="muted" style="margin:0;font-size:14px;line-height:1.6">보낸 편지는 고칠 수 없어요. ${afterDelivery() ? '우체통에 담겨 목사님께 전해져요.' : `${esc(DELIVERY_TEXT)}에 다른 편지들과 함께 목사님께 전해져요.`}</p>
+      </div>
+      <div class="bottom stack">
+        <button class="btn red" id="sendBtn" ${S.sending ? 'disabled' : ''}>${S.sending ? '보내는 중…' : '보내기'}</button>
+        <button type="button" class="btn white" data-go="#/write">다시 고쳐 쓰기</button>
+      </div>
+    </section>`;
+  },
+
+  sent() {
+    const s = S.sent; if (!s) { location.hash = '#/'; return ''; }
+    const m = STAMPS[s.stamp];
+    return `<section class="screen navy" style="padding-left:24px;padding-right:24px">
+      <span style="font-size:13px;font-weight:500;padding-top:8px">충정 청년1부 우체국</span>
+      <div class="mailbox" aria-hidden="true">
+        <div style="position:absolute;left:50%;margin-left:-75px;top:10px;width:150px;height:230px;background:#C23B2A;border-radius:75px 75px 14px 14px"></div>
+        <div style="position:absolute;left:50%;margin-left:-45px;top:70px;width:90px;height:14px;background:var(--navy);border-radius:7px"></div>
+        <div style="position:absolute;left:50%;margin-left:-18px;top:236px;width:36px;height:26px;background:#C23B2A"></div>
+        <div style="position:absolute;left:50%;margin-left:-58px;top:-4px;width:116px;height:70px;background:var(--cream);border-radius:6px;transform:rotate(-8deg);overflow:hidden">
+          <div style="position:absolute;left:0;top:0;width:100%;height:30px;background:var(--flap);clip-path:polygon(0 0,100% 0,50% 100%)"></div>
+          <div style="position:absolute;right:6px;top:6px">${stamp(s.stamp, 30, '#FBF8F2')}</div>
+        </div>
+        <div style="position:absolute;left:50%;margin-left:-38px;top:130px;width:76px;height:76px;border-radius:50%;background:rgba(251,248,242,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+          <span style="font-size:10px;font-weight:700">접수</span><span style="font-family:var(--serif);font-size:18px;font-weight:700">No.${s.no}</span>
+        </div>
+      </div>
+      <div class="stack" style="margin-top:20px">
+        <h1 style="font-size:30px;line-height:1.3">편지가 우체통에<br>들어갔어요</h1>
+        <p style="margin:0;font-size:15px;line-height:1.6;color:var(--ink-3)">${s.no}번째 편지예요. ${afterDelivery() ? '우체통에 담겨 김태훈 목사님께 전해져요.' : `${esc(DELIVERY_TEXT)}에 청년1부의 편지들과 함께 김태훈 목사님께 전해져요.`}${s.isPublic ? '' : ' 비공개 편지라 우체통에는 봉인된 봉투로 보여요.'}</p>
+      </div>
+      <div style="margin-top:20px;background:var(--cream);color:var(--navy);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px">
+        ${stamp(s.stamp, 44, '#FBF8F2')}
+        <div style="display:flex;flex-direction:column;gap:2px"><span class="hint">붙인 우표</span><span style="font-size:15px;font-weight:700">${esc(m.name)} · ${esc(m.meaning)}</span><span class="hint">${esc(m.ref)}</span></div>
+      </div>
+      <div class="bottom stack">
+        <button type="button" class="btn cream" data-go="#/board">우체통 구경하기</button>
+        <button class="btn ghost" id="shareBtn">셀 친구에게도 쓰자고 알리기</button>
+      </div>
+    </section>`;
+  },
+
+  admin() {
+    const a = S.admin;
+    if (!a.rows) return `<section class="screen paper" style="gap:18px">
+      <div class="topbar"><button type="button" class="iconbtn" data-go="#/" aria-label="처음으로">${backIcon()}</button><h1 style="font-size:20px">준비팀 관리</h1></div>
+      <form id="adminLogin" class="stack">
+        <label class="label" for="pw">관리 비밀번호</label>
+        <input class="input" id="pw" type="password" autocomplete="current-password" required>
+        <p class="err" id="adminErr" role="alert" hidden></p>
+        <button class="btn navy" type="submit">들어가기</button>
+      </form>
+      ${API_URL ? '' : '<p class="hint">체험 모드 비밀번호: demo</p>'}
+    </section>`;
+    const rows = a.rows;
+    const cnt = { all: rows.length, public: rows.filter((r) => r.isPublic).length, private: rows.filter((r) => !r.isPublic).length, hidden: rows.filter((r) => r.hidden).length };
+    const shown = rows.filter((r) => a.filter === 'all' || (a.filter === 'public' && r.isPublic) || (a.filter === 'private' && !r.isPublic) || (a.filter === 'hidden' && r.hidden));
+    const chip = (key, label) => `<button type="button" class="chip" data-filter="${key}" aria-pressed="${a.filter === key}">${label} ${cnt[key]}</button>`;
+    return `<section class="screen paper" style="gap:16px">
+      <div class="topbar"><button type="button" class="iconbtn" data-go="#/" aria-label="처음으로">${backIcon()}</button><h1 style="font-size:20px">준비팀 관리</h1>
+        <button type="button" class="smallbtn" id="reloadAdmin" style="margin-left:auto">새로고침</button></div>
+      <div class="chips">${chip('all','전체')}${chip('public','공개')}${chip('private','비공개')}${chip('hidden','숨김')}</div>
+      <button type="button" class="btn white" id="printBtn" style="min-height:48px;font-size:15px">전달용으로 모아 인쇄하기 (숨김 제외)</button>
+      <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+        ${shown.map((r) => `<li class="admincard ${r.hidden ? 'hidden' : ''}">
+          <div style="display:flex;gap:12px;align-items:flex-start">${stamp(r.stamp, 40, '#FFFFFF')}
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+              <div class="badges"><span class="badge">No.${esc(r.no)}</span>${r.isPublic ? '<span class="badge">공개</span>' : '<span class="badge priv">비공개</span>'}${r.anonymous ? '<span class="badge">익명</span>' : ''}${r.hidden ? '<span class="badge hide">숨김</span>' : ''}</div>
+              <b style="font-size:15px">${esc(r.cell)} ${esc(r.name)}</b>
+              <span class="hint">${esc(fmtDate(r.createdAt))}</span>
+            </div></div>
+          <p class="msg">${esc(r.message)}</p>
+          <button type="button" class="smallbtn" data-hide="${esc(r.id)}" data-val="${r.hidden ? '0' : '1'}">${r.hidden ? '우체통에 다시 보이기' : '우체통에서 숨기기'}</button>
+        </li>`).join('') || '<p class="empty">해당하는 편지가 없어요.</p>'}
+      </ul>
+    </section>`;
+  }
+};
+function fmtDate(v) { const d = new Date(v); return isNaN(d) ? String(v ?? '') : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+
+/* ================== 이벤트 ================== */
+const binders = {
+  board() {
+    $('#app').addEventListener('click', onBoardClick);
+  },
+  write() {
+    const form = $('#writeForm');
+    form.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-stamp]'); if (!b) return;
+      S.form.stamp = b.dataset.stamp; saveForm();
+      form.querySelectorAll('[data-stamp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      const m = STAMPS[S.form.stamp]; $('#meaning').innerHTML = `<b>${esc(m.meaning)}</b><span>${esc(m.quote)}</span>`;
+    });
+    form.addEventListener('input', () => { $('#formErr').hidden = true; });
+    $('#msg').addEventListener('input', (e) => { S.form.message = e.target.value; $('#count').textContent = `${e.target.value.length} / ${MSG_MAX}`; saveForm(); });
+    $('#name').addEventListener('input', (e) => { S.form.name = e.target.value; saveForm(); });
+    $('#cell').addEventListener('change', (e) => { S.form.cell = e.target.value; saveForm(); });
+    form.addEventListener('change', (e) => {
+      if (e.target.name === 'vis') { S.form.isPublic = e.target.value === 'public'; $('#visExtra').innerHTML = views._visExtra(); saveForm(); }
+      if (e.target.id === 'anon') { S.form.anonymous = e.target.checked; saveForm(); }
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = S.form, err = $('#formErr');
+      const problem = f.message.trim().length < 5 ? '편지를 다섯 글자 이상 써 주세요.' : !f.name.trim() ? '보내는 이 이름을 적어 주세요.' : !f.cell ? '소속 셀을 골라 주세요.' : '';
+      if (problem) { err.textContent = problem; err.hidden = false; err.scrollIntoView({ block:'center', behavior:'smooth' }); return; }
+      err.hidden = true; location.hash = '#/seal';
+    });
+  },
+  seal() {
+    const f = S.form;
+    if (f.message.trim().length < 5 || !f.name.trim() || !f.cell) { location.hash = '#/write'; return; }
+    $('#sendBtn').addEventListener('click', async () => {
+      if (S.sending) return; S.sending = true; render();
+      try {
+        const payload = { stamp:f.stamp, message:f.message.trim(), name:f.name.trim(), cell:f.cell, isPublic:f.isPublic, anonymous: f.anonymous };
+        const r = await api('submit', payload);
+        if (!r.ok) throw new Error(r.error || '보내지 못했어요');
+        S.sent = { no:r.no, stamp:f.stamp, isPublic:f.isPublic };
+        S.form = { stamp:'sprout', message:'', name:f.name, cell:f.cell, isPublic:true, anonymous:false }; saveForm();
+        S.sending = false; loadList(); location.hash = '#/sent';
+      } catch (e) { S.sending = false; render(); toast(e.message || '보내지 못했어요. 다시 시도해 주세요.'); }
+    });
+  },
+  sent() {
+    const b = $('#shareBtn'); if (!b) return;
+    b.addEventListener('click', async () => {
+      const url = location.href.split('#')[0];
+      const data = { title:'김태훈 목사님께 편지 보내기', text:'청년1부가 김태훈 목사님께 감사 편지를 모으고 있어요. 너도 한 통 써 줘!', url };
+      try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { return; }
+      try { await navigator.clipboard.writeText(`${data.text}\n${url}`); toast('링크를 복사했어요'); } catch (e) { toast(url); }
+    });
+  },
+  admin() {
+    const login = $('#adminLogin');
+    if (login) {
+      login.addEventListener('submit', async (e) => {
+        e.preventDefault(); const pw = $('#pw').value; const err = $('#adminErr');
+        try { const r = await api('adminList', { pw }); if (!r.ok) throw new Error(r.error); S.admin.pw = pw; S.admin.rows = r.letters; render(); }
+        catch (x) { err.textContent = x.message || '들어갈 수 없어요'; err.hidden = false; }
+      });
+      return;
+    }
+    $('#app').addEventListener('click', onAdminClick);
+  }
+};
+async function onBoardClick(e) {
+  const b = e.target.closest('[data-open]'); if (!b || route() !== 'board') return;
+  S.openId = S.openId === b.dataset.open ? null : b.dataset.open; render(false);
+}
+async function onAdminClick(e) {
+  if (route() !== 'admin') return;
+  const a = S.admin;
+  const f = e.target.closest('[data-filter]'); if (f) { a.filter = f.dataset.filter; render(false); return; }
+  if (e.target.closest('#reloadAdmin')) { const r = await api('adminList', { pw:a.pw }); if (r.ok) { a.rows = r.letters; render(false); } return; }
+  if (e.target.closest('#printBtn')) { printLetters(); return; }
+  const h = e.target.closest('[data-hide]');
+  if (h) {
+    h.disabled = true;
+    const r = await api('adminSetHidden', { pw:a.pw, id:h.dataset.hide, hidden: h.dataset.val === '1' });
+    if (!r.ok) { toast(r.error || '바꾸지 못했어요'); h.disabled = false; return; }
+    const row = a.rows.find((x) => x.id === h.dataset.hide); if (row) row.hidden = h.dataset.val === '1';
+    render(false); loadList();
+  }
+}
+function printLetters() {
+  const rows = S.admin.rows.filter((r) => !r.hidden).slice().sort((x, y) => x.no - y.no);
+  $('#print').innerHTML = `<h1 style="font-family:var(--serif)">김태훈 목사님께 · 청년1부 편지 ${rows.length}통</h1>` + rows.map((r) => {
+    const m = STAMPS[r.stamp] || STAMPS.sprout;
+    return `<div class="pl"><h3>No.${esc(r.no)} · ${esc(r.cell)} ${esc(r.name)}${r.anonymous ? ' (게시판에는 익명)' : ''} · ${esc(m.name)} 우표 ${esc(m.ref)}</h3><p>${esc(r.message)}</p></div>`;
+  }).join('');
+  window.print();
+}
+
+/* ================== 라우팅 ================== */
+const route = () => { const h = (location.hash || '#/').replace(/^#\/?/, ''); return views[h] && !h.startsWith('_') ? h : 'home'; };
+let lastRoute = null;
+function render(scrollTop = true) {
+  const r = route();
+  const app = $('#app');
+  const fresh = app.cloneNode(false); app.replaceWith(fresh); // 이전 화면의 이벤트를 비워요
+  fresh.innerHTML = views[r]();
+  if (binders[r]) binders[r]();
+  if (scrollTop && lastRoute !== r) window.scrollTo(0, 0);
+  lastRoute = r;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-go]'); if (!a) return;
+  e.preventDefault(); if (location.hash !== a.dataset.go) location.hash = a.dataset.go; else render();
+});
+window.addEventListener('hashchange', () => { if (route() === 'board' || route() === 'home') loadList().then(() => render(false)); render(); });
+if (!API_URL) { const d = document.createElement('div'); d.className = 'demo'; d.textContent = '체험 모드 · 저장되지 않아요'; document.body.appendChild(d); }
+render();
+loadList().then(() => { if (route() === 'home' || route() === 'board') render(false); });
+</script>
+</body>
+</html>
