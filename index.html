@@ -196,8 +196,12 @@ function demoApi(action, p) {
   const nums = cellNumbers(demo.rows);
   const pub = (r) => ({ id:r.id, no:r.no, stamp:r.stamp, isPublic:r.isPublic, message: r.isPublic ? r.message : '', from: fromLabel(r, nums[r.id]), createdAt:r.createdAt });
   if (action === 'list') return { ok:true, total: demo.rows.length, letters: demo.rows.filter((r) => !r.hidden).map(pub).reverse() };
-  if (action === 'submit') { const no = demo.rows.length + 1; const row = { id:'d'+no, no, createdAt:new Date().toISOString(), hidden:false, ...p }; demo.rows.push(row); return { ok:true, no, from: fromLabel(row, cellNumbers(demo.rows)[row.id]) }; }
+  if (action === 'submit') { const no = demo.rows.length + 1; const row = { id:'d'+no, no, createdAt:new Date().toISOString(), hidden:false, key:'k'+no, ...p }; demo.rows.push(row); return { ok:true, no, id:row.id, key:row.key, from: fromLabel(row, cellNumbers(demo.rows)[row.id]) }; }
+  const change = (r, q) => { if (typeof q.isPublic === 'boolean') r.isPublic = q.isPublic; if (DISPLAYS[q.display]) r.display = q.display; if (typeof q.message === 'string') { if (q.message.trim().length < 5) return '편지를 다섯 글자 이상 써 주세요'; r.message = q.message.trim(); } return ''; };
+  if (action === 'mine') { const want = {}; (p.items || []).forEach((it) => { want[it.id] = it.key; }); return { ok:true, letters: demo.rows.filter((r) => r.key && want[r.id] === r.key).map((r) => ({ ...r, from: fromLabel(r, nums[r.id]) })).reverse() }; }
+  if (action === 'update') { const r = demo.rows.find((x) => x.id === p.id); if (!r || !r.key || r.key !== p.key) return { ok:false, error:'이 편지를 고칠 수 없어요' }; const e = change(r, p); return e ? { ok:false, error:e } : { ok:true }; }
   if (p.pw !== demo.pw) return { ok:false, error:'비밀번호가 맞지 않아요' };
+  if (action === 'adminUpdate') { const r = demo.rows.find((x) => x.id === p.id); if (!r) return { ok:false, error:'편지를 찾지 못했어요' }; const e = change(r, p); return e ? { ok:false, error:e } : { ok:true }; }
   if (action === 'adminList') return { ok:true, letters: [...demo.rows].reverse().map((r) => ({ ...r, from: fromLabel(r, nums[r.id]) })) };
   if (action === 'adminSetHidden') { const r = demo.rows.find((x) => x.id === p.id); if (r) r.hidden = !!p.hidden; return { ok:true }; }
   return { ok:false, error:'unknown' };
@@ -212,12 +216,17 @@ async function api(action, payload = {}) {
 /* ================== 상태 ================== */
 const S = {
   total: null, letters: null, openId: null,
-  form: { stamp:'sprout', message:'', name:'', cell:'', isPublic:true, display:'name' },
+  form: { stamp:'sprout', message:'', name:'', cell:'', isPublic:null, display:'name' },
   sent: null, sending: false,
+  mine: { rows:null, saving:null },
   admin: { pw:'', rows:null, filter:'all' }
 };
 try { const saved = JSON.parse(sessionStorage.getItem('rp-form') || 'null'); if (saved) { delete saved.anonymous; Object.assign(S.form, saved); if (!DISPLAYS[S.form.display]) S.form.display = 'name'; } } catch (e) {}
 const saveForm = () => { try { sessionStorage.setItem('rp-form', JSON.stringify(S.form)); } catch (e) {} };
+// 이 휴대폰(브라우저)에서 보낸 편지의 수정 열쇠. 다른 기기·다른 브라우저에서는 보이지 않아요.
+const MINE_KEY = 'rp-mine-v1';
+const myKeys = () => { try { const v = JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => x && x.id && x.key) : []; } catch (e) { return []; } };
+const addMyKey = (it) => { try { const list = myKeys().filter((x) => x.id !== it.id); list.push(it); localStorage.setItem(MINE_KEY, JSON.stringify(list)); } catch (e) {} };
 
 async function loadList() {
   try {
@@ -252,6 +261,7 @@ const views = {
       <div class="bottom stack">
         <button type="button" class="btn red" data-go="#/write">편지 보내기</button>
         <button type="button" class="btn cream" data-go="#/board">우체통 열어 보기</button>
+        ${myKeys().length ? `<button type="button" class="btn ghost" data-go="#/mine" style="min-height:48px;font-size:15px">내가 보낸 편지 ${myKeys().length}통 · 고치기</button>` : ''}
         ${afterDelivery() ? '' : `<p style="margin:4px 0 0;text-align:center;font-size:13px;color:var(--ink-3)">${esc(DELIVERY_TEXT.split(' ').slice(0, 2).join(' '))} 이후에도 우체통은 계속 열려 있어요</p>`}
       </div>
     </section>`;
@@ -314,10 +324,10 @@ const views = {
         </div>
 
         <fieldset class="stack" style="border:0;padding:0;margin:0">
-          <legend class="label" style="margin-bottom:10px">3. 우체통에 공개할까요?</legend>
+          <legend class="label" style="margin-bottom:10px">3. 우체통에 공개할까요? <span style="color:var(--red-2)">(꼭 골라 주세요)</span></legend>
           <div class="choice">
-            <label><input type="radio" name="vis" value="public" ${f.isPublic ? 'checked' : ''}><b>공개</b><small>우체통에서 모두 함께 읽어요</small></label>
-            <label><input type="radio" name="vis" value="private" ${f.isPublic ? '' : 'checked'}><b>비공개</b><small>봉인해서 목사님께만</small></label>
+            <label><input type="radio" name="vis" value="public" ${f.isPublic === true ? 'checked' : ''}><b>공개</b><small>우체통에서 모두 함께 읽어요</small></label>
+            <label><input type="radio" name="vis" value="private" ${f.isPublic === false ? 'checked' : ''}><b>비공개</b><small>봉인해서 목사님께만</small></label>
           </div>
           <div id="visExtra">${views._visExtra()}</div>
         </fieldset>
@@ -340,6 +350,7 @@ const views = {
   },
   _visExtra() {
     const f = S.form;
+    if (f.isPublic == null) return '';
     return (f.isPublic
       ? `<p class="notice" style="margin:0">공개 편지는 청년1부 모두가 함께 읽는 공간이에요. 목사님께 드리는 편지에 어울리지 않는 글은 준비팀이 우체통에서 숨길 수 있어요.</p>`
       : `<p class="notice" style="margin:0">비공개 편지는 우체통에 봉인된 봉투로만 보여요. 내용은 목사님과, 편지를 모아 전달하는 준비팀만 읽을 수 있어요.</p>`);
@@ -402,10 +413,39 @@ const views = {
       <div class="bottom stack">
         <button type="button" class="btn cream" data-go="#/board">우체통 구경하기</button>
         <button class="btn ghost" id="shareBtn">셀 친구에게도 쓰자고 알리기</button>
+        <button type="button" data-go="#/mine" style="border:0;background:transparent;color:var(--ink-3);font-size:13px;text-decoration:underline;min-height:44px;cursor:pointer">공개 여부나 내용을 바꾸고 싶다면 · 내가 보낸 편지</button>
       </div>
     </section>`;
   },
 
+  mine() {
+    const keys = myKeys(), rows = S.mine.rows;
+    const head = `<div class="topbar"><button type="button" class="iconbtn" data-go="#/" aria-label="처음으로">${backIcon()}</button><h1 style="font-size:20px">내가 보낸 편지</h1></div>
+      <p class="hint" style="margin:0">이 휴대폰에서 보낸 편지만 보여요. 다른 휴대폰이나 다른 브라우저(카톡 안 브라우저 ↔ 크롬·사파리)에서 보냈다면 거기서 열어 주세요.</p>`;
+    if (!keys.length) return `<section class="screen paper" style="gap:14px">${head}<p class="empty">이 휴대폰에서 보낸 편지가 없어요.<br>예전에 보낸 편지를 고치고 싶다면 준비팀에게 말해 주세요.</p></section>`;
+    if (!rows) return `<section class="screen paper" style="gap:14px">${head}<p class="empty">불러오는 중이에요…</p></section>`;
+    const card = (r) => {
+      const saving = S.mine.saving === r.id;
+      const opt = (name, v, label, small, on) => `<label><input type="radio" name="${name}" value="${v}" ${on ? 'checked' : ''}><b>${label}</b><small>${esc(small)}</small></label>`;
+      return `<li class="admincard"><form class="stack" data-edit="${esc(r.id)}" style="gap:14px" novalidate>
+        <div style="display:flex;gap:12px;align-items:center">${stamp(r.stamp, 44, '#FFFFFF')}
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+            <div class="badges"><span class="badge">No.${esc(r.no)}</span>${r.isPublic ? '<span class="badge">공개</span>' : '<span class="badge priv">비공개</span>'}${r.hidden ? '<span class="badge hide">준비팀이 숨김</span>' : ''}</div>
+            <span class="hint">우체통에 보이는 이름 · <b style="color:var(--navy)">${esc(r.from)}</b></span>
+          </div></div>
+        <div class="stack" style="gap:8px"><span class="label">우체통에 공개</span>
+          <div class="choice">${opt('v-' + r.id, 'public', '공개', '모두 함께 읽어요', r.isPublic)}${opt('v-' + r.id, 'private', '비공개', '봉인해서 목사님께만', !r.isPublic)}</div></div>
+        <div class="stack" style="gap:8px"><span class="label">보내는 이 표시</span>
+          <div class="choice three">${opt('d-' + r.id, 'name', '이름까지', `${r.cell} ${r.name}`, r.display === 'name')}${opt('d-' + r.id, 'cell', '셀만', `${r.cell} ○번 청년`, r.display === 'cell')}${opt('d-' + r.id, 'anon', '익명', '익명', r.display === 'anon')}</div></div>
+        <div class="field"><label class="label" for="m-${esc(r.id)}">편지 내용</label>
+          <div class="letterpad" style="background:var(--paper)"><textarea id="m-${esc(r.id)}" rows="6" maxlength="${MSG_MAX}">${esc(r.message)}</textarea></div></div>
+        <button class="btn navy" type="submit" ${saving ? 'disabled' : ''} style="min-height:50px;font-size:16px">${saving ? '저장하는 중…' : '고친 내용 저장하기'}</button>
+      </form></li>`;
+    };
+    return `<section class="screen paper" style="gap:14px">${head}
+      ${rows.length ? `<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">${rows.map(card).join('')}</ul>` : '<p class="empty">편지를 찾지 못했어요. 준비팀에게 말해 주세요.</p>'}
+    </section>`;
+  },
   admin() {
     const a = S.admin;
     if (!a.rows) return `<section class="screen paper" style="gap:18px">
@@ -436,7 +476,12 @@ const views = {
               <span class="hint">${esc(fmtDate(r.createdAt))}</span>
             </div></div>
           <p class="msg">${esc(r.message)}</p>
-          <button type="button" class="smallbtn" data-hide="${esc(r.id)}" data-val="${r.hidden ? '0' : '1'}">${r.hidden ? '우체통에 다시 보이기' : '우체통에서 숨기기'}</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="smallbtn" data-hide="${esc(r.id)}" data-val="${r.hidden ? '0' : '1'}">${r.hidden ? '우체통에 다시 보이기' : '우체통에서 숨기기'}</button>
+            <button type="button" class="smallbtn" data-advis="${esc(r.id)}" data-val="${r.isPublic ? 'private' : 'public'}">${r.isPublic ? '비공개로 바꾸기' : '공개로 바꾸기'}</button>
+            <label class="sr" for="ad-${esc(r.id)}">보내는 이 표시</label>
+            <select class="smallbtn" id="ad-${esc(r.id)}" data-addisp="${esc(r.id)}">${Object.keys(DISPLAYS).map((k) => `<option value="${k}" ${r.display === k ? 'selected' : ''}>표시: ${DISPLAYS[k]}</option>`).join('')}</select>
+          </div>
         </li>`).join('') || '<p class="empty">해당하는 편지가 없어요.</p>'}
       </ul>
     </section>`;
@@ -468,14 +513,14 @@ const binders = {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const f = S.form, err = $('#formErr');
-      const problem = f.message.trim().length < 5 ? '편지를 다섯 글자 이상 써 주세요.' : !f.name.trim() ? '보내는 이 이름을 적어 주세요.' : !f.cell ? '소속 셀을 골라 주세요.' : '';
+      const problem = f.message.trim().length < 5 ? '편지를 다섯 글자 이상 써 주세요.' : !f.name.trim() ? '보내는 이 이름을 적어 주세요.' : !f.cell ? '소속 셀을 골라 주세요.' : f.isPublic == null ? '우체통에 공개할지 비공개로 할지 골라 주세요.' : '';
       if (problem) { err.textContent = problem; err.hidden = false; err.scrollIntoView({ block:'center', behavior:'smooth' }); return; }
       err.hidden = true; location.hash = '#/seal';
     });
   },
   seal() {
     const f = S.form;
-    if (f.message.trim().length < 5 || !f.name.trim() || !f.cell) { location.hash = '#/write'; return; }
+    if (f.message.trim().length < 5 || !f.name.trim() || !f.cell || f.isPublic == null) { location.hash = '#/write'; return; }
     $('#sendBtn').addEventListener('click', async () => {
       if (S.sending) return; S.sending = true; render();
       try {
@@ -483,7 +528,8 @@ const binders = {
         const r = await api('submit', payload);
         if (!r.ok) throw new Error(r.error || '보내지 못했어요');
         S.sent = { no:r.no, stamp:f.stamp, isPublic:f.isPublic, from:r.from || '' };
-        S.form = { stamp:'sprout', message:'', name:f.name, cell:f.cell, isPublic:true, display:f.display }; saveForm();
+        if (r.id && r.key) addMyKey({ id:r.id, key:r.key, no:r.no });
+        S.form = { stamp:'sprout', message:'', name:f.name, cell:f.cell, isPublic:null, display:f.display }; saveForm();
         S.sending = false; loadList(); location.hash = '#/sent';
       } catch (e) { S.sending = false; render(); toast(e.message || '보내지 못했어요. 다시 시도해 주세요.'); }
     });
@@ -497,6 +543,34 @@ const binders = {
       try { await navigator.clipboard.writeText(`${data.text}\n${url}`); toast('링크를 복사했어요'); } catch (e) { toast(url); }
     });
   },
+  mine() {
+    if (!myKeys().length) return;
+    if (!S.mine.rows) {
+      api('mine', { items: myKeys().map(({ id, key }) => ({ id, key })) })
+        .then((r) => { if (!r.ok) throw new Error(r.error); S.mine.rows = r.letters; if (route() === 'mine') render(false); })
+        .catch(() => { S.mine.rows = []; toast('편지를 불러오지 못했어요'); if (route() === 'mine') render(false); });
+      return;
+    }
+    $('#app').addEventListener('submit', async (e) => {
+      const form = e.target.closest('[data-edit]'); if (!form) return;
+      e.preventDefault();
+      const id = form.dataset.edit;
+      const key = (myKeys().find((x) => x.id === id) || {}).key;
+      const vis = form.querySelector(`input[name="v-${CSS.escape(id)}"]:checked`);
+      const disp = form.querySelector(`input[name="d-${CSS.escape(id)}"]:checked`);
+      const message = form.querySelector('textarea').value;
+      if (message.trim().length < 5) { toast('편지를 다섯 글자 이상 써 주세요'); return; }
+      S.mine.saving = id; render(false);
+      try {
+        const r = await api('update', { id, key, isPublic: vis ? vis.value === 'public' : undefined, display: disp ? disp.value : undefined, message });
+        if (!r.ok) throw new Error(r.error);
+        const m = await api('mine', { items: myKeys().map(({ id, key }) => ({ id, key })) });
+        if (m.ok) S.mine.rows = m.letters;
+        toast('저장했어요'); loadList();
+      } catch (x) { toast(x.message || '저장하지 못했어요'); }
+      S.mine.saving = null; render(false);
+    });
+  },
   admin() {
     const login = $('#adminLogin');
     if (login) {
@@ -508,6 +582,7 @@ const binders = {
       return;
     }
     $('#app').addEventListener('click', onAdminClick);
+    $('#app').addEventListener('change', (e) => { const d = e.target.closest('[data-addisp]'); if (d) adminChange(d.dataset.addisp, { display: d.value }); });
   }
 };
 async function onBoardClick(e) {
@@ -520,6 +595,8 @@ async function onAdminClick(e) {
   const f = e.target.closest('[data-filter]'); if (f) { a.filter = f.dataset.filter; render(false); return; }
   if (e.target.closest('#reloadAdmin')) { const r = await api('adminList', { pw:a.pw }); if (r.ok) { a.rows = r.letters; render(false); } return; }
   if (e.target.closest('#printBtn')) { printLetters(); return; }
+  const v = e.target.closest('[data-advis]');
+  if (v) { v.disabled = true; await adminChange(v.dataset.advis, { isPublic: v.dataset.val === 'public' }); return; }
   const h = e.target.closest('[data-hide]');
   if (h) {
     h.disabled = true;
@@ -528,6 +605,12 @@ async function onAdminClick(e) {
     const row = a.rows.find((x) => x.id === h.dataset.hide); if (row) row.hidden = h.dataset.val === '1';
     render(false); loadList();
   }
+}
+async function adminChange(id, change) {
+  const r = await api('adminUpdate', { pw:S.admin.pw, id, ...change });
+  if (!r.ok) { toast(r.error || '바꾸지 못했어요'); render(false); return; }
+  const l = await api('adminList', { pw:S.admin.pw }); if (l.ok) S.admin.rows = l.letters;
+  toast('바꿨어요'); render(false); loadList();
 }
 function printLetters() {
   const rows = S.admin.rows.filter((r) => !r.hidden).slice().sort((x, y) => x.no - y.no);
@@ -554,7 +637,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-go]'); if (!a) return;
   e.preventDefault(); if (location.hash !== a.dataset.go) location.hash = a.dataset.go; else render();
 });
-window.addEventListener('hashchange', () => { if (route() === 'board' || route() === 'home') loadList().then(() => render(false)); render(); });
+window.addEventListener('hashchange', () => { if (route() === 'mine') S.mine.rows = null; if (route() === 'board' || route() === 'home') loadList().then(() => render(false)); render(); });
 if (!API_URL) { const d = document.createElement('div'); d.className = 'demo'; d.textContent = '체험 모드 · 저장되지 않아요'; document.body.appendChild(d); }
 render();
 loadList().then(() => { if (route() === 'home' || route() === 'board') render(false); });
